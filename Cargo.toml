@@ -1,0 +1,16 @@
+[package]
+name = "advent-of-code-2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+priority-queue = "2.7.0"
+regex = "1.13.2"
+
+[lib]
+name = "core_lib"
+path = "src/core_lib/lib.rs"
+
+[[bin]]
+name = "puzzle01"
+path = "src/puzzle01/main.rs"
