@@ -14,3 +14,7 @@ path = "src/core_lib/lib.rs"
 [[bin]]
 name = "puzzle01"
 path = "src/puzzle01/main.rs"
+
+[[bin]]
+name = "puzzle02"
+path = "src/puzzle02/main.rs"

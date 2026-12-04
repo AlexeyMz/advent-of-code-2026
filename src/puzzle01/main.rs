@@ -11,7 +11,8 @@ fn main() {
 }
 
 fn basic() -> Result<(), String> {
-    let input = read_to_string(get_data_path("input/puzzle01.txt")).unwrap();
+    let input = read_to_string(get_data_path("input/puzzle01.txt"))
+        .map_err(|_| format!("Failed to read puzzle input"))?;
 
     let ids = parse_ids(&input)?;
     let mut top_ids = order_ids_by_count(&ids);
@@ -24,7 +25,8 @@ fn basic() -> Result<(), String> {
 }
 
 fn advanced() -> Result<(), String> {
-    let input = read_to_string(get_data_path("input/puzzle01.txt")).unwrap();
+    let input = read_to_string(get_data_path("input/puzzle01.txt"))
+        .map_err(|_| format!("Failed to read puzzle input"))?;
 
     let ids = parse_ids(&input)?;
     let mut top_ids = order_ids_by_count(&ids);
