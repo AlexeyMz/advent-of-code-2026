@@ -6,8 +6,10 @@ fn main() {
     let mut time = MeasureElapsed::start();
     basic().unwrap();
     time.print_measured("[basic]");
-    advanced().unwrap();
-    time.print_measured("[advanced]");
+    advanced_v1().unwrap();
+    time.print_measured("[advanced v1]");
+    advanced_v2().unwrap();
+    time.print_measured("[advanced v2]");
 }
 
 fn basic() -> Result<(), String> {
@@ -23,28 +25,21 @@ fn basic() -> Result<(), String> {
         ))
         .map_err(|_| "Failed to write output file for graph")?;
 
-    let (layers, central_layer) = graph.find_layers();
-    let center_id = LightGraph::find_center(&layers, central_layer).unwrap();
+    let onion = LightGraphOnion::compute(&graph);
 
-    println!("Cental light IDs: {center_id}");
+    println!("Cental light IDs: {}", onion.central_node);
 
     return Ok(());
 }
 
-fn advanced() -> Result<(), String> {
+fn advanced_v1() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle06.txt"))
         .map_err(|_| format!("Failed to read puzzle input"))?;
 
     let graph = LightGraph::parse(&input)?;
 
-    let (layers, central_layer) = graph.find_layers();
-    let central_node = LightGraph::find_center(&layers, central_layer).unwrap();
-    let system = PseudoradialSystem::new(
-        &graph,
-        &layers,
-        central_layer,
-        central_node
-    );
+    let onion = LightGraphOnion::compute(&graph);
+    let system = PseudoradialSystem::new(&graph, &onion);
 
     let origin_rays_str = system.origin_rays.iter()
         .map(|r| format!("{}->{}", r.0, r.1))
@@ -88,6 +83,43 @@ fn advanced() -> Result<(), String> {
     }
 
     return Ok(());
+}
+
+fn advanced_v2() -> Result<(), String> {
+    let input = read_to_string(get_data_path("input/puzzle06.txt"))
+        .map_err(|_| format!("Failed to read puzzle input"))?;
+
+    let graph = LightGraph::parse(&input)?;
+    let plane = LightGraphPlane::compute(&graph);
+
+    let id1_xy = *plane.positions.get(&1).unwrap();
+    let id2_xy = *plane.positions.get(&2).unwrap();
+    let id3_xy = *plane.positions.get(&3).unwrap();
+    let id2026_xy = *plane.positions.get(&2026).unwrap();
+
+    println!("ID 1, 2, 3 raw coords: {id1_xy:?}, {id2_xy:?}, {id3_xy:?}");
+    println!("ID 2026 raw coords: {id2026_xy:?}");
+    
+    let e1 = (47, 30);
+    let e2 = (29, 59);
+    let e3 = (56, 35);
+    for variant in 0..8 {
+        let (x1, y1) = xy_rotate(id1_xy, variant);
+        let (x2, y2) = xy_rotate(id2_xy, variant);
+        let (x3, y3) = xy_rotate(id3_xy, variant);
+        let id2026_p = xy_rotate(id2026_xy, variant);
+
+        if (x1 - x2, y1 - y2) == (e1.0 - e2.0, e1.1 - e2.1)
+            && (x2 - x3, y2 - y3) == (e2.0 - e3.0, e2.1 - e3.1)
+            && (x1 - x3, y1 - y3) == (e1.0 - e3.0, e1.1 - e3.1)
+        {
+            let x2026 = id2026_p.0 - x1 + e1.0;
+            let y2026 = id2026_p.1 - y1 + e1.1;
+            println!("Found transformed ID 2026 coords: ({x2026}, {y2026}) at variant {variant}");
+        }
+    }
+
+    Ok(())
 }
 
 struct LightGraph {
@@ -137,83 +169,27 @@ impl LightGraph {
         self.nodes.get(&node).into_iter().flat_map(|others| others.iter().copied())
     }
 
-    fn find_shared_node(&self, node_a: i32, node_b: i32, node_exclude: i32) -> Option<i32> {
-        for other_a in self.get_connected(node_a) {
-            if other_a == node_exclude {
-                continue;
-            }
-            for other_b in self.get_connected(node_b) {
-                if other_a == other_b {
-                    return Some(other_a);
-                }
-            }
-        }
-        None
+    fn nodes_with_n_connections(&self, n: usize) -> impl Iterator<Item = i32> {
+        self.nodes.iter().filter_map(move |(node, others)| {
+            if others.len() == n { Some(*node) } else { None }
+        })
     }
 
-    fn find_layers(&self) -> (HashMap<i32, i32>, i32) {
-        let mut nodes_by_edge_count: HashMap<usize, HashSet<i32>> = HashMap::new();
-        for (from, to) in self.nodes.iter() {
-            nodes_by_edge_count.entry(to.len())
-                .and_modify(|e| { e.insert(*from); })
-                .or_insert_with(|| HashSet::from_iter([*from]));
-        }
-
-        let mut layers = HashMap::new();
-        let mut layer = 0;
-
-        match (nodes_by_edge_count.get(&2), nodes_by_edge_count.get(&3)) {
-            (Some(corners), Some(sides)) => {
-                let mut visited = corners.clone();
-                for side in sides {
-                    visited.insert(*side);
-                }
-
-                for border in visited.iter() {
-                    layers.insert(*border, layer);
-                }
-
-                let mut previous = visited.clone();
-                let mut next = HashSet::new();
-                loop {
-                    for node in previous.iter() {
-                        for other in self.get_connected(*node) {
-                            if !visited.contains(&other) {
-                                next.insert(other);
-                            }
-                        }
-                    }
-
-                    if next.is_empty() {
-                        break;
-                    }
-
-                    layer += 1;
-                    for next_id in next.iter() {
-                        visited.insert(*next_id);
-                        layers.insert(*next_id, layer);
-                    }
-
-                    swap(&mut next, &mut previous);
-                    next.clear();
-                }
-            }
-            _ => {}
-        }
-
-        (layers, layer)
+    fn sibling_pairs(&self, node_main: i32, node_orthogonal: i32) -> impl Iterator<Item = (i32, i32)> {
+        self.get_connected(node_main)
+            .filter(move |other_main| *other_main != node_orthogonal)
+            .flat_map(move |other_main| {
+                self.shared_nodes(other_main, node_orthogonal)
+                    .map(move |other_orthogonal| (other_main, other_orthogonal))
+            })
     }
 
-    fn find_center(
-        layers: &HashMap<i32, i32>,
-        central_layer: i32
-    ) -> Option<i32> {
-        for (node, layer) in layers.iter() {
-            if *layer == central_layer {
-                return Some(*node);
-            }
-        }
-        None
+    fn shared_nodes(&self, node_a: i32, node_b: i32) -> impl Iterator<Item = i32> {
+        self.get_connected(node_a)
+            .flat_map(move |other_a| {
+                self.get_connected(node_b)
+                    .filter(move |other_b| other_a == *other_b)
+            })
     }
 
     fn write_as_turtle(&self, writer: &mut impl Write) -> Result<(), std::io::Error> {
@@ -236,25 +212,93 @@ impl LightGraph {
     }
 }
 
-struct PseudoradialSystem {
+struct LightGraphOnion {
     layers: HashMap<i32, i32>,
     central_layer: i32,
     central_node: i32,
-    origin_rays: Vec<(i32, i32)>
 }
 
-impl PseudoradialSystem {
+impl LightGraphOnion {
+    fn compute(graph: &LightGraph) -> LightGraphOnion {
+        let corners: Vec<_> = graph.nodes_with_n_connections(2).collect();
+        let sides: Vec<_> = graph.nodes_with_n_connections(3).collect();
+
+        let mut layers = HashMap::new();
+        let mut layer = 0;
+
+        let mut visited = HashSet::from_iter(corners);
+        for side in sides {
+            visited.insert(side);
+        }
+
+        for border in visited.iter() {
+            layers.insert(*border, layer);
+        }
+
+        let mut previous = visited.clone();
+        let mut next = HashSet::new();
+        loop {
+            for node in previous.iter() {
+                for other in graph.get_connected(*node) {
+                    if !visited.contains(&other) {
+                        next.insert(other);
+                    }
+                }
+            }
+
+            if next.is_empty() {
+                break;
+            }
+
+            layer += 1;
+            for next_id in next.iter() {
+                visited.insert(*next_id);
+                layers.insert(*next_id, layer);
+            }
+
+            swap(&mut next, &mut previous);
+            next.clear();
+        }
+
+        if let Some(central_node) = LightGraphOnion::find_center(&layers, layer) {
+            LightGraphOnion {
+                layers,
+                central_layer: layer,
+                central_node,
+            }
+        } else {
+            panic!("Failed to find cental node from on central layer {layer}")
+        }
+    }
+
+    fn find_center(
+        layers: &HashMap<i32, i32>,
+        central_layer: i32
+    ) -> Option<i32> {
+        for (node, layer) in layers.iter() {
+            if *layer == central_layer {
+                return Some(*node);
+            }
+        }
+        None
+    }
+}
+
+struct PseudoradialSystem<'a> {
+    onion: &'a LightGraphOnion,
+    origin_rays: Vec<(i32, i32)>,
+}
+
+impl<'a> PseudoradialSystem<'a> {
     fn new(
         graph: &LightGraph,
-        layers: &HashMap<i32, i32>,
-        central_layer: i32,
-        central_node: i32
-    ) -> PseudoradialSystem {
+        onion: &'a LightGraphOnion
+    ) -> PseudoradialSystem<'a> {
         let mut origin_rays = vec![];
-        let mut node = central_node;
+        let mut node = onion.central_node;
         let mut follower = graph.get_connected(node).min().unwrap();
         origin_rays.push((node, follower));
-        let mut layer = central_layer;
+        let mut layer = onion.central_layer;
         'next_layer: loop {
             let mut connected: Vec<_> = graph.get_connected(node).collect();
             connected.sort();
@@ -262,12 +306,11 @@ impl PseudoradialSystem {
                 if neighbor == follower {
                     continue;
                 }
-                let neighbor_layer = layers.get(&neighbor).unwrap();
-                let found_follower = graph.find_shared_node(
-                    neighbor,
-                    follower,
-                    node
-                );
+                let neighbor_layer = onion.layers.get(&neighbor).unwrap();
+                let found_follower = graph
+                    .shared_nodes(neighbor, follower)
+                    .filter(|n| *n != node)
+                    .min();
                 if *neighbor_layer == layer - 1 && let Some(neighbor_follower) = found_follower {
                     origin_rays.push((neighbor, neighbor_follower));
                     node = neighbor;
@@ -280,19 +323,14 @@ impl PseudoradialSystem {
         }
 
         origin_rays.reverse();
-        PseudoradialSystem {
-            layers: layers.clone(),
-            central_node,
-            central_layer,
-            origin_rays,
-        }
+        PseudoradialSystem { onion, origin_rays }
     }
 
     fn coordinates_of(&self, graph: &LightGraph, node: i32) -> (i32, i32) {
-        if node == self.central_node {
-            return (self.central_layer, 0);
+        if node == self.onion.central_node {
+            return (self.onion.central_layer, 0);
         }
-        let layer = *self.layers.get(&node).unwrap();
+        let layer = *self.onion.layers.get(&node).unwrap();
         let (initial_origin, mut follower) = self.origin_rays[layer as usize];
         let mut origin = initial_origin;
         let mut index = 0;
@@ -301,7 +339,7 @@ impl PseudoradialSystem {
                 return (layer, index);
             }
             for other in graph.get_connected(origin) {
-                let other_layer = *self.layers.get(&other).unwrap();
+                let other_layer = *self.onion.layers.get(&other).unwrap();
                 if other_layer == layer && other != follower {
                     follower = origin;
                     origin = other;
@@ -316,7 +354,7 @@ impl PseudoradialSystem {
 
     fn radial_into_xy(&self, radial_coords: (i32, i32)) -> (i32, i32) {
         let (layer, index) = radial_coords;
-        let full_length = self.central_layer * 2 + 1;
+        let full_length = self.onion.central_layer * 2 + 1;
         let side_length = full_length - layer * 2;
         let found_side = (index + side_length / 2).div_euclid(side_length - 1);
         let side_offset = (index + side_length / 2).rem_euclid(side_length - 1);
@@ -327,6 +365,59 @@ impl PseudoradialSystem {
             3 => (layer, end_postion - (layer + side_offset)),
             _ => (layer + side_offset, layer),
         }
+    }
+}
+
+struct LightGraphPlane {
+    positions: HashMap<i32, (i32, i32)>,
+}
+
+impl LightGraphPlane {
+    fn compute(graph: &LightGraph) -> LightGraphPlane {
+        let min_corner = graph.nodes_with_n_connections(2).min().unwrap();
+        let mut visited = HashSet::new();
+        let mut row_start = (
+            min_corner,
+            graph.get_connected(min_corner).min().unwrap()
+        );
+        let mut j = 0;
+        let mut i = 0;
+        let mut positions = HashMap::new();
+        loop {
+            // eprint!("[[Row {j}: ");
+            let mut cursor = row_start;
+            loop {
+                // eprint!("{i}:{cursor:?} ");
+                positions.insert(cursor.0, (i, j));
+                positions.insert(cursor.1, (i, j + 1));
+                visited.insert(cursor.0);
+                let found_cursor = graph.sibling_pairs(cursor.0, cursor.1)
+                    .filter(|(main, orthogonal)| {
+                        !visited.contains(main) && !visited.contains(orthogonal)
+                    })
+                    .min();
+                if let Some(next_cursor) = found_cursor {
+                    i += 1;
+                    cursor = next_cursor;
+                } else {
+                    // eprintln!("]]");
+                    break;
+                }
+            }
+
+            let found_orthogonal = graph.get_connected(row_start.1)
+                .filter(|n| !positions.contains_key(n))
+                .min();
+            if let Some(next_orthogonal) = found_orthogonal {
+                row_start = (row_start.1, next_orthogonal);
+                j += 1;
+                i = 0;
+            } else {
+                break;
+            }
+        }
+
+        LightGraphPlane { positions }
     }
 }
 
