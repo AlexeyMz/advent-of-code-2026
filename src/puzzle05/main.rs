@@ -12,7 +12,7 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle05.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let input_line: String = input.lines().collect();
     let microwave = FancyMicrowave::parse(&input_line)?;
@@ -24,12 +24,12 @@ fn basic() -> Result<(), String> {
 
     println!("Reachable total after max {max_presses} presses = {total}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle05.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let input_line: String = input.lines().collect();
     let microwave = FancyMicrowave::parse(&input_line)?;
@@ -40,7 +40,7 @@ fn advanced() -> Result<(), String> {
 
     println!("Reachable total after any number of presses = {total}");
 
-    return Ok(());
+    Ok(())
 }
 
 type Num = i32;
@@ -69,28 +69,16 @@ impl Button {
             Self::Replace(from, to) => {
                 let initial_str = initial.to_string();
                 let replaced = initial_str.replace(&from.to_string(), &to.to_string());
-                if let Ok(replaced_num) = replaced.parse::<Num>() {
-                    replaced_num
-                } else {
-                    0
-                }
+                replaced.parse::<Num>().unwrap_or(0)
             }
             Self::Octal => {
                 let octal = format!("{initial:o}");
-                if let Ok(octal_num) = octal.parse::<Num>() {
-                    octal_num
-                } else {
-                    0
-                }
+                octal.parse::<Num>().unwrap_or(0)
             }
             Self::Backspace => {
                 let mut initial_str = initial.to_string();
                 initial_str.truncate(initial_str.len() - 1);
-                if let Ok(result_num) = initial_str.parse::<Num>() {
-                    result_num
-                } else {
-                    0
-                }
+                initial_str.parse::<Num>().unwrap_or(0)
             }
         }
     }
@@ -141,7 +129,7 @@ impl FancyMicrowave {
                 return Err(format!("Invalid button: {button}"));
             }
         }
-        return Ok(FancyMicrowave { buttons });
+        Ok(FancyMicrowave { buttons })
     }
 }
 
@@ -153,11 +141,11 @@ struct ReachableFinder<'a> {
 
 impl ReachableFinder<'_> {
     fn new(microwave: &FancyMicrowave) -> ReachableFinder<'_> {
-        return ReachableFinder {
+        ReachableFinder {
             microwave,
             visited: HashSet::new(),
             reachable: HashSet::new(),
-        };
+        }
     }
 
     fn find_after_max_steps(&mut self, initial: Num, max_steps: i32) {

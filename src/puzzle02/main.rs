@@ -12,9 +12,9 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle02.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
-    let program = input.lines().nth(0)
+    let program = input.lines().next()
         .ok_or("Failed to find program line")?;
 
     let mut start: i32 = 0;
@@ -32,14 +32,14 @@ fn basic() -> Result<(), String> {
 
     println!("Total robot distance = {distance}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle02.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
-    let program = input.lines().nth(0)
+    let program = input.lines().next()
         .ok_or("Failed to find program line")?;
 
     let colors: Vec<_> = "roygbv".chars().collect();
@@ -75,5 +75,5 @@ fn advanced() -> Result<(), String> {
 
     println!("Max robot distance = {distance} with rearranged program: {rearranged_program}");
 
-    return Ok(());
+    Ok(())
 }

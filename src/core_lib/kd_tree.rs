@@ -22,11 +22,11 @@ impl<S: KDSpace> KDTree<S> {
     pub fn construct(space: S) -> KDTree<S> {
         let mut items: Vec<_> = space.items().collect();
         let root = Self::construct_node(&mut items[..], 0);
-        return KDTree { root };
+        KDTree { root }
     }
 
     fn construct_node(items: &mut [S::Item], depth: usize) -> Option<KDNode<S::Item>> {
-        if items.len() == 0 {
+        if items.is_empty() {
             return None;
         }
 
@@ -38,26 +38,24 @@ impl<S: KDSpace> KDTree<S> {
         }
 
         let (left, right) = items.split_at_mut(i);
-        return Some(KDNode {
+        Some(KDNode {
             item: right[0].clone(),
-            left: Self::construct_node(left, depth + 1)
-                .map(|n| Box::new(n)),
-            right: Self::construct_node(&mut right[1..], depth + 1)
-                .map(|n| Box::new(n)),
-        });
+            left: Self::construct_node(left, depth + 1).map(Box::new),
+            right: Self::construct_node(&mut right[1..], depth + 1).map(Box::new),
+        })
     }
 
     pub fn iter_edges(&self) -> impl Iterator<Item = (S::Item, S::Item)> {
-        return KDEdgeIterator::<S> {
+        KDEdgeIterator::<S> {
             stack: self.root.iter().collect(),
             edges: vec![],
-        };
+        }
     }
 
     pub fn find_nearest(&self, to: &S::Item, mut predicate: impl FnMut(&S::Item) -> bool) -> Option<S::Item> {
         match &self.root {
             Some(node) =>
-                Self::find_nearest_with_depth(&node, to, 0, &mut predicate)
+                Self::find_nearest_with_depth(node, to, 0, &mut predicate)
                     .map(|found| found.0),
             _ => None,
         }
@@ -88,24 +86,22 @@ impl<S: KDSpace> KDTree<S> {
         }
 
         // let mut i = 0;
-        for branch in branches {
-            if let Some(node) = branch {
-                // eprintln!("{}branch {i}", prefix);
-                // i += 1;
-                let found = Self::find_nearest_with_depth(node, to, depth + 1, predicate);
-                if let Some((item, distance)) = found &&
-                    best.as_ref().map(|previous| distance < previous.1).unwrap_or(true) &&
-                    predicate(&item)
-                {
-                    best = Some((item, distance));
-                    if distance < plane_distance {
-                        break;
-                    }
+        for node in branches.into_iter().flatten() {
+            // eprintln!("{}branch {i}", prefix);
+            // i += 1;
+            let found = Self::find_nearest_with_depth(node, to, depth + 1, predicate);
+            if let Some((item, distance)) = found &&
+                best.as_ref().map(|previous| distance < previous.1).unwrap_or(true) &&
+                predicate(&item)
+            {
+                best = Some((item, distance));
+                if distance < plane_distance {
+                    break;
                 }
             }
         }
 
-        return best;
+        best
     }
 }
 
@@ -119,7 +115,7 @@ impl<'a, S: KDSpace> Iterator for KDEdgeIterator<'a, S> {
 
     fn next(&mut self) -> Option<Self::Item> {
         if let Some(edge) = self.edges.pop() {
-            return Some(edge);
+            Some(edge)
         } else if let Some(node) = self.stack.pop() {
             if let Some(left) = &node.left {
                 self.stack.push(left);
@@ -129,9 +125,9 @@ impl<'a, S: KDSpace> Iterator for KDEdgeIterator<'a, S> {
                 self.stack.push(right);
                 self.edges.push((node.item.clone(), right.item.clone()));
             }
-            return self.next();
+            self.next()
         } else {
-            return None;
+            None
         }
     }
 }

@@ -45,8 +45,13 @@ impl<T: Ord + Copy> Ord for PathCost<T> {
 
 impl<T: Ord + Copy> PartialOrd for PathCost<T> {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(&other))
+        Some(self.cmp(other))
     }
+}
+
+pub enum PathFindStepResult {
+    Incomplete,
+    FoundGoal,
 }
 
 impl<N: AStarNode, G: AStarGraph<N>> AStar<N, G> {
@@ -85,9 +90,9 @@ impl<N: AStarNode, G: AStarGraph<N>> AStar<N, G> {
         &self.found_goal
     }
 
-    pub fn next(&mut self) -> bool {
+    pub fn step(&mut self) -> PathFindStepResult {
         if self.found_goal.is_some() {
-            return true;
+            return PathFindStepResult::FoundGoal;
         }
 
         if let Some((key, _)) = self.queue.pop() {
@@ -97,13 +102,13 @@ impl<N: AStarNode, G: AStarGraph<N>> AStar<N, G> {
                 path_to = path.to.clone();
                 path_cost = path.cost;
             } else {
-                return false;
+                return PathFindStepResult::Incomplete;
             }
 
             self.graph.on_visit_node(&path_to, path_cost);
             if self.graph.is_goal(&path_to) {
                 self.found_goal = Some((path_to.clone(), path_cost));
-                return true;
+                return PathFindStepResult::FoundGoal;
             }
 
             for (neighbor, edge, edge_cost) in self.graph.neighbors(&path_to) {
@@ -135,16 +140,17 @@ impl<N: AStarNode, G: AStarGraph<N>> AStar<N, G> {
                     });
                 }
             }
-            return false;
+            return PathFindStepResult::Incomplete;
         }
-        return true;
+
+        PathFindStepResult::FoundGoal
     }
 
     pub fn iter_back_path(&self, from: N::Key) -> impl Iterator<Item = (&N, Option<&G::Edge>)> {
-        return AStarPathIterator {
+        AStarPathIterator {
             paths: &self.paths,
             current: Some(from),
-        };
+        }
     }
 }
 
@@ -166,6 +172,6 @@ impl<'a, N: AStarNode, G: AStarGraph<N>> Iterator for AStarPathIterator<'a, N, G
                 self.current = None;
             }
         }
-        return None;
+        None
     }
 }

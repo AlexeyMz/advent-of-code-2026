@@ -66,9 +66,9 @@ impl<T: Clone> Grid<T> {
         if self.valid(at) {
             let index: usize = (at.1 * self.width + at.0).try_into().unwrap();
             self.data[index] = value;
-            return true;
+            true
         } else {
-            return false;
+            false
         }
     }
 
@@ -105,7 +105,7 @@ impl<T: Clone + PartialEq> Grid<T> {
                 }
             }
         }
-        return None;
+        None
     }
 }
 
@@ -124,17 +124,17 @@ impl Grid<char> {
                 offset += 1;
             }
         }
-        return Ok(Grid {
+        Ok(Grid {
             data,
             width: width.try_into().unwrap(),
             height: height.try_into().unwrap(),
-        });
+        })
     }
 
     pub fn lines<'a>(&'a self) -> impl Iterator<Item = String> + 'a {
         let chunk_size = self.width.try_into().unwrap();
         self.data.chunks(chunk_size)
-            .map(|line| line.into_iter().collect::<String>() + "\n")
+            .map(|line| line.iter().collect::<String>() + "\n")
     }
 
     pub fn write_into(&self, writer: &mut LineWriter<impl Write>) -> std::io::Result<()> {

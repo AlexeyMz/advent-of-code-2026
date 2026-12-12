@@ -14,7 +14,7 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle06.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let graph = LightGraph::parse(&input)?;
 
@@ -29,12 +29,12 @@ fn basic() -> Result<(), String> {
 
     println!("Cental light IDs: {}", onion.central_node);
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced_v1() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle06.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let graph = LightGraph::parse(&input)?;
 
@@ -82,12 +82,12 @@ fn advanced_v1() -> Result<(), String> {
         }
     }
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced_v2() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle06.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let graph = LightGraph::parse(&input)?;
     let plane = LightGraphPlane::compute(&graph);

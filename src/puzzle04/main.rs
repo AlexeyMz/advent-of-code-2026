@@ -12,7 +12,7 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle04.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let barcodes: Vec<_> = input.lines()
         .filter(|line| !line.is_empty())
@@ -58,19 +58,19 @@ fn basic() -> Result<(), String> {
 
     println!("Total print instuctions = {total_instuctions}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle04.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let barcode: String = input.lines().collect();
 
     let mut found_mask: Option<String> = None;
     'next_mask: for mask_size in 1..=barcode.len() {
         if mask_size == barcode.len() {
-            found_mask = Some(barcode.into());
+            found_mask = Some(barcode);
             break;
         }
         let mut mask = vec!['?'; mask_size];
@@ -106,5 +106,5 @@ fn advanced() -> Result<(), String> {
         println!("Failed to find mask");
     }
 
-    return Ok(());
+    Ok(())
 }

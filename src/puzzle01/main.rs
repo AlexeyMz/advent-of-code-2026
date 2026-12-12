@@ -12,7 +12,7 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle01.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let ids = parse_ids(&input)?;
     let mut top_ids = order_ids_by_count(&ids);
@@ -21,12 +21,12 @@ fn basic() -> Result<(), String> {
     let id_combo = top_ids.iter().fold(1, |acc, (id, _)| acc * id);
     println!("Top-3 ID combo is {id_combo}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle01.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let ids = parse_ids(&input)?;
     let mut top_ids = order_ids_by_count(&ids);
@@ -36,16 +36,16 @@ fn advanced() -> Result<(), String> {
     let id_combo = top_ids.iter().fold(1, |acc, (id, _)| acc * id);
     println!("Last-3 ID combo is {id_combo}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn parse_ids(input: &str) -> Result<Vec<i32>, String> {
-    return input.lines()
+    input.lines()
         .filter(|line| !line.is_empty())
         .map(|line|
             line.parse::<i32>().map_err(|_| format!("Invalid ID: {line}"))
         )
-        .collect::<Result<Vec<i32>, _>>();
+        .collect::<Result<Vec<i32>, _>>()
 }
 
 fn order_ids_by_count(ids: &[i32]) -> Vec<(i32, i32)> {
@@ -59,5 +59,5 @@ fn order_ids_by_count(ids: &[i32]) -> Vec<(i32, i32)> {
 
     let mut top_ids: Vec<_> = id_counts.into_iter().collect();
     top_ids.sort_by_key(|(_, count)| -count);
-    return top_ids;
+    top_ids
 }

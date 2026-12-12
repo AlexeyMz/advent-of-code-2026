@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 pub fn get_data_path(data_path: impl AsRef<Path>) -> PathBuf {
-    return Path::new("../advent-of-code-data/2026").join(data_path);
+    Path::new("../advent-of-code-data/2026").join(data_path)
 }
 
 pub struct MeasureElapsed {

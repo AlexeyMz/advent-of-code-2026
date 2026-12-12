@@ -12,7 +12,7 @@ fn main() {
 
 fn basic() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle03.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let grid = Grid::from_lines(
         &input.lines()
@@ -30,11 +30,8 @@ fn basic() -> Result<(), String> {
                     let corner_ne = grid.get((i_next, j));
                     let corner_sw = grid.get((i, j_next));
                     let corner_se = grid.get((i_next, j_next));
-                    match (corner_ne, corner_sw, corner_se) {
-                        (Some('#'), Some('#'), Some('#')) => {
-                            square_count += 1;
-                        }
-                        _ => {}
+                    if let (Some('#'), Some('#'), Some('#')) = (corner_ne, corner_sw, corner_se) {
+                        square_count += 1;
                     }
                 }
             }
@@ -43,12 +40,12 @@ fn basic() -> Result<(), String> {
 
     println!("Grid aligned square count = {square_count}");
 
-    return Ok(());
+    Ok(())
 }
 
 fn advanced() -> Result<(), String> {
     let input = read_to_string(get_data_path("input/puzzle03.txt"))
-        .map_err(|_| format!("Failed to read puzzle input"))?;
+        .map_err(|_| "Failed to read puzzle input".to_string())?;
 
     let grid = Grid::from_lines(
         &input.lines()
@@ -68,11 +65,8 @@ fn advanced() -> Result<(), String> {
                         let corner_ne = grid.get((i_next, j_next));
                         let corner_sw = grid.get((i - dj, j + di));
                         let corner_se = grid.get((i - dj + di, j + di + dj));
-                        match (corner_ne, corner_sw, corner_se) {
-                            (Some('#'), Some('#'), Some('#')) => {
-                                square_count += 1;
-                            }
-                            _ => {}
+                        if let (Some('#'), Some('#'), Some('#')) = (corner_ne, corner_sw, corner_se) {
+                            square_count += 1;
                         }
                     }
                 }
@@ -82,5 +76,5 @@ fn advanced() -> Result<(), String> {
 
     println!("Grid unaligned square count = {square_count}");
 
-    return Ok(());
+    Ok(())
 }
